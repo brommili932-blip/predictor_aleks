@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>QUANTUM AI • Live Signal Terminal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0914;
+      --surface: #141125;
+      --surface-hi: #1d1834;
+      --border: rgba(167, 139, 250, 0.16);
+      --violet: #8b5cf6;
+      --violet-glow: rgba(139, 92, 246, 0.35);
+      --lime: #a3e635;
+      --lime-glow: rgba(163, 230, 53, 0.32);
+      --rose: #fb7185;
+      --text: #f5f3ff;
+      --muted: #9b93b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Space Grotesk', 'Cairo', system-ui, sans-serif;
+      background:
+        radial-gradient(ellipse at top right, rgba(139, 92, 246, 0.22), transparent 50%),
+        radial-gradient(ellipse at bottom left, rgba(163, 230, 53, 0.10), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 14px 14px 44px;
+    }
+
+    body[dir="rtl"] { font-family: 'Cairo', 'Space Grotesk', sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; direction: ltr; display: inline-block; }
+    .container { max-width: 520px; margin: 0 auto; }
+
+    /* Top bar */
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background: rgba(20, 17, 37, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(12px);
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--violet), #6d28d9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      color: #fff;
+      box-shadow: 0 0 22px var(--violet-glow);
+    }
+
+    .brand-name { font-size: 16px; font-weight: 800; letter-spacing: 0.6px; }
+    .brand-ver { font-size: 11px; color: var(--lime); font-weight: 700; }
+
+    .nav-actions { display: flex; align-items: center; gap: 8px; }
+
+    .lang-select {
+      background: var(--surface-hi);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 9px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* Telemetry banner */
+    .hero-card {
+      background: linear-gradient(145deg, rgba(139,92,246,0.16), rgba(20,17,37,0.95));
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px 16px;
+      margin-bottom: 16px;
+    }
+
+    .telemetry-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .state-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .state-chip.locked {
+      background: rgba(251, 113, 133, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      color: var(--rose);
+    }
+
+    .state-chip.active {
+      background: rgba(163, 230, 53, 0.14);
+      border: 1px solid rgba(163, 230, 53, 0.38);
+      color: var(--lime);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 10px currentColor;
+      animation: blink 1.6s infinite;
+    }
+
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stat-tile {
+      background: rgba(11, 9, 20, 0.65);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 13px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .stat-num { font-size: 16px; font-weight: 800; color: var(--lime); }
+    .stat-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+    .cta-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      color: #0b0914;
+      background: linear-gradient(135deg, var(--lime), #bef264);
+      box-shadow: 0 10px 26px var(--lime-glow);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .cta-btn:active { transform: scale(0.98); }
+
+    /* Games List (Bento vertical cards — distinct layout) */
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .games-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .game-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .game-row:hover {
+      transform: translateY(-2px);
+      border-color: rgba(163, 230, 53, 0.45);
+      background: var(--surface-hi);
+    }
+
+    .game-left { display: flex; align-items: center; gap: 12px; }
+
+    .game-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(139,92,246,0.22), rgba(163,230,53,0.12));
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+
+    .game-name { font-size: 16px; font-weight: 800; }
+    .game-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .game-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .acc-pill {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--lime);
+      background: rgba(163, 230, 53, 0.12);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .open-txt { font-size: 12px; color: var(--violet); font-weight: 700; }
+
+    /* Modal */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 4, 14, 0.86);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 100;
+    }
+
+    .overlay.show { display: flex; }
+
+    .sheet {
+      width: 100%;
+      max-width: 420px;
+      background: #131024;
+      border: 1px solid rgba(167, 139, 250, 0.28);
+      border-radius: 24px;
+      padding: 20px 18px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.7);
+      max-height: 94vh;
+      overflow-y: auto;
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .sheet-title { font-size: 18px; font-weight: 800; }
+
+    .x-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .code-field {
+      width: 100%;
+      background: #0a0814;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      color: var(--text);
+      font-size: 22px;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: 6px;
+      outline: none;
+      margin-bottom: 10px;
+    }
+
+    .code-field:focus { border-color: var(--lime); }
+
+    .err { color: var(--rose); font-size: 12px; text-align: center; margin-bottom: 10px; display: none; }
+    .ok { color: var(--lime); font-size: 12px; text-align: center; margin-bottom: 10px; display: none; }
+
+    .ctrl-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+
+    /* Aviator / Chicken Big Display */
+    .display-box {
+      background: radial-gradient(circle, rgba(139,92,246,0.22), rgba(11,9,20,0.95));
+      border: 1px solid rgba(139,92,246,0.4);
+      border-radius: 20px;
+      padding: 28px 16px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .big-num {
+      font-size: 48px;
+      font-weight: 900;
+      color: var(--lime);
+      text-shadow: 0 0 24px var(--lime-glow);
+    }
+
+    .big-sub { font-size: 13px; color: #ddd6fe; font-weight: 700; margin-top: 6px; }
+
+    /* Mines 5x5 */
+    .mines-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      margin-bottom: 12px;
+      direction: ltr;
+    }
+
+    .m-cell {
+      aspect-ratio: 1;
+      border-radius: 11px;
+      background: #1c1733;
+      border: 1px solid rgba(255,255,255,0.07);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .m-cell.hit {
+      background: linear-gradient(135deg, rgba(163,230,53,0.28), rgba(139,92,246,0.35));
+      border-color: var(--lime);
+      box-shadow: 0 0 14px var(--lime-glow);
+      transform: scale(1.04);
+    }
+
+    /* Apple 10x5 */
+    .apple-grid {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 5px;
+      margin-bottom: 12px;
+      direction: ltr;
+    }
+
+    .a-row { display: grid; grid-template-columns: 38px repeat(5, 1fr); gap: 5px; align-items: center; }
+    .a-coef { font-size: 11px; color: var(--muted); text-align: center; }
+    .a-cell {
+      height: 29px;
+      border-radius: 8px;
+      background: #1c1733;
+      border: 1px solid rgba(255,255,255,0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+    }
+    .a-cell.hit { background: rgba(163,230,53,0.24); border-color: var(--lime); }
+
+    /* Penalty 5x3 */
+    .pen-goal {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      padding: 12px;
+      border: 3px solid rgba(167,139,250,0.45);
+      border-bottom: none;
+      border-radius: 16px 16px 4px 4px;
+      background: rgba(11,9,20,0.85);
+      margin-bottom: 12px;
+      direction: ltr;
+    }
+
+    .p-cell {
+      aspect-ratio: 1;
+      border-radius: 11px;
+      background: rgba(255,255,255,0.04);
+      border: 1px dashed rgba(255,255,255,0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+
+    .p-cell.hit {
+      background: rgba(163,230,53,0.22);
+      border: 2px solid var(--lime);
+      box-shadow: 0 0 16px var(--lime-glow);
+    }
+
+    /* Console */
+    .console {
+      background: #080610;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--lime);
+      margin-bottom: 12px;
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-bar { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+
+    .sec-btn {
+      background: var(--surface-hi);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- TOP NAV -->
+    <header class="nav">
+      <div class="brand" id="secret-logo">
+        <div class="brand-icon">Q</div>
+        <div>
+          <div class="brand-name">QUANTUM AI</div>
+          <div class="brand-ver mono">CORE v5.1 • SYNC</div>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <select id="lang-select" class="lang-select">
+          <option value="en">EN</option>
+          <option value="fr">FR</option>
+          <option value="ar">AR</option>
+          <option value="es">ES</option>
+          <option value="ru">RU</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- HERO / TELEMETRY -->
+    <section class="hero-card">
+      <div class="telemetry-row">
+        <div id="state-chip" class="state-chip locked">
+          <span class="pulse-dot"></span>
+          <span id="state-text">Access Locked</span>
+        </div>
+        <span class="mono" style="font-size:12px;color:var(--muted);" id="ping-val">PING 18ms</span>
+      </div>
+
+      <div class="mini-stats">
+        <div class="stat-tile">
+          <div class="stat-num mono">97.1%</div>
+          <div class="stat-lbl" data-i18n="accuracy">Accuracy</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-num mono" id="online-num">524</div>
+          <div class="stat-lbl" data-i18n="online">Online</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-num mono">5</div>
+          <div class="stat-lbl" data-i18n="modules">Modules</div>
+        </div>
+      </div>
+
+      <button id="unlock-btn" class="cta-btn" data-i18n="unlockBtn">Enter Access Key 🔑</button>
+    </section>
+
+    <!-- GAMES LIST -->
+    <div class="list-header">
+      <span data-i18n="selectGame">Select Game Module</span>
+      <span class="mono" style="color:var(--lime);">LIVE FEED</span>
+    </div>
+
+    <section class="games-stack">
+      <div class="game-row" onclick="openGame('aviator')">
+        <div class="game-left">
+          <div class="game-badge">✈️</div>
+          <div>
+            <div class="game-name">Aviator</div>
+            <div class="game-desc" data-i18n="aviatorDesc">Real-time crash multiplier prediction</div>
+          </div>
+        </div>
+        <div class="game-right">
+          <span class="acc-pill mono">96.8%</span>
+          <span class="open-txt" data-game-cta>🔒</span>
+        </div>
+      </div>
+
+      <div class="game-row" onclick="openGame('mines')">
+        <div class="game-left">
+          <div class="game-badge">💎</div>
+          <div>
+            <div class="game-name">Mines</div>
+            <div class="game-desc" data-i18n="minesDesc">5×5 safe stars matrix scanner</div>
+          </div>
+        </div>
+        <div class="game-right">
+          <span class="acc-pill mono">97.9%</span>
+          <span class="open-txt" data-game-cta>🔒</span>
+        </div>
+      </div>
+
+      <div class="game-row" onclick="openGame('apple')">
+        <div class="game-left">
+          <div class="game-badge">🍎</div>
+          <div>
+            <div class="game-name">Apple of Fortune</div>
+            <div class="game-desc" data-i18n="appleDesc">Step-by-step safe apple trajectory</div>
+          </div>
+        </div>
+        <div class="game-right">
+          <span class="acc-pill mono">97.2%</span>
+          <span class="open-txt" data-game-cta>🔒</span>
+        </div>
+      </div>
+
+      <div class="game-row" onclick="openGame('chicken')">
+        <div class="game-left">
+          <div class="game-badge">🔥</div>
+          <div>
+            <div class="game-name">Chicken Road</div>
+            <div class="game-desc" data-i18n="chickenDesc">Safe step counter & cashout target</div>
+          </div>
+        </div>
+        <div class="game-right">
+          <span class="acc-pill mono">96.4%</span>
+          <span class="open-txt" data-game-cta>🔒</span>
+        </div>
+      </div>
+
+      <div class="game-row" onclick="openGame('penalty')">
+        <div class="game-left">
+          <div class="game-badge">⚽</div>
+          <div>
+            <div class="game-name">Penalty Shoot-Out</div>
+            <div class="game-desc" data-i18n="penaltyDesc">Optimal goal zone targeting</div>
+          </div>
+        </div>
+        <div class="game-right">
+          <span class="acc-pill mono">95.9%</span>
+          <span class="open-txt" data-game-cta>🔒</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ACCESS MODAL -->
+  <div id="access-modal" class="overlay">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title" data-i18n="accessTitle">🔑 Terminal Activation</div>
+        <button class="x-btn" onclick="closeModal('access-modal')">×</button>
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.5;" data-i18n="accessDesc">
+        Enter your personal activation key to connect Quantum AI to your account.
+      </p>
+      <form id="access-form">
+        <input id="code-input" class="code-field mono" type="text" inputmode="numeric" placeholder="••••" autocomplete="off" />
+        <div id="err-msg" class="err" data-i18n="errCode">Invalid activation key. Try again.</div>
+        <div id="ok-msg" class="ok" data-i18n="okCode">Connected! Unlocking modules...</div>
+        <button type="submit" class="cta-btn" data-i18n="connectBtn">Activate Terminal</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- GAME MODAL -->
+  <div id="game-modal" class="overlay">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title" id="gm-title">Aviator</div>
+        <button class="x-btn" onclick="closeModal('game-modal')">×</button>
+      </div>
+
+      <!-- AVIATOR -->
+      <div id="stage-aviator" style="display:none;">
+        <div class="display-box">
+          <div id="av-val" class="big-num mono">1.00x</div>
+          <div id="av-sub" class="big-sub">—</div>
+        </div>
+      </div>
+
+      <!-- MINES -->
+      <div id="stage-mines" style="display:none;">
+        <div class="ctrl-bar">
+          <span data-i18n="traps">Traps:</span>
+          <select id="mines-traps" class="lang-select">
+            <option value="1">1</option>
+            <option value="3" selected>3</option>
+            <option value="5">5</option>
+            <option value="7">7</option>
+          </select>
+        </div>
+        <div id="mines-grid" class="mines-grid"></div>
+      </div>
+
+      <!-- APPLE -->
+      <div id="stage-apple" style="display:none;">
+        <div id="apple-grid" class="apple-grid"></div>
+      </div>
+
+      <!-- CHICKEN -->
+      <div id="stage-chicken" style="display:none;">
+        <div class="ctrl-bar">
+          <span data-i18n="difficulty">Difficulty:</span>
+          <select id="ch-diff" class="lang-select">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+            <option value="hardcore">Hardcore</option>
+          </select>
+        </div>
+        <div class="display-box">
+          <div id="ch-val" class="big-num mono">--</div>
+          <div id="ch-sub" class="big-sub">—</div>
+        </div>
+      </div>
+
+      <!-- PENALTY -->
+      <div id="stage-penalty" style="display:none;">
+        <div id="pen-goal" class="pen-goal"></div>
+      </div>
+
+      <div class="console">
+        <span>▸</span>
+        <span id="console-txt">Ready for signal...</span>
+      </div>
+
+      <div class="btn-bar">
+        <button id="sig-btn" class="cta-btn" onclick="runSignal()" data-i18n="getSignal">GET SIGNAL ⚡</button>
+        <button class="sec-btn" onclick="resetGame()" data-i18n="reset">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HIDDEN DEMO QUEUE (5 taps on logo) -->
+  <div id="demo-modal" class="overlay">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title">🎛 Demo Signal Override</div>
+        <button class="x-btn" onclick="closeModal('demo-modal')">×</button>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+        Set next multiplier for Aviator / Chicken Road video recording (e.g. 3.15):
+      </p>
+      <input id="demo-input" class="code-field mono" type="text" placeholder="3.15" style="letter-spacing:1px;font-size:16px;" />
+      <button class="cta-btn" onclick="setDemoVal()">Save Next Signal</button>
+    </div>
+  </div>
+
+  <script>
+    // === EASY CONFIG ===
+    // Set REQUIRE_CODE = false if you want instant open without access key
+    const REQUIRE_CODE = true;
+    const ACCESS_CODE = '4815';
+
+    let lang = 'en';
+    let unlocked = !REQUIRE_CODE || localStorage.getItem('quantum_unlocked') === '1';
+    let curGame = null;
+    let busy = false;
+    let appleRow = 0;
+    let demoNext = null;
+
+    const T = {
+      en: {
+        locked: 'Access Locked', active: 'Terminal Active',
+        accuracy: 'Accuracy', online: 'Online', modules: 'Modules',
+        unlockBtn: 'Enter Access Key 🔑', selectGame: 'Select Game Module',
+        aviatorDesc: 'Real-time crash multiplier prediction',
+        minesDesc: '5×5 safe stars matrix scanner',
+        appleDesc: 'Step-by-step safe apple trajectory',
+        chickenDesc: 'Safe step counter & cashout target',
+        penaltyDesc: 'Optimal goal zone targeting',
+        accessTitle: '🔑 Terminal Activation',
+        accessDesc: 'Enter your personal activation key to connect Quantum AI to your account.',
+        errCode: 'Invalid activation key. Try again.',
+        okCode: 'Connected! Unlocking modules...',
+        connectBtn: 'Activate Terminal', traps: 'Traps:', difficulty: 'Difficulty:',
+        getSignal: 'GET SIGNAL ⚡', reset: 'Reset', ready: 'Ready for signal...',
+        open: 'OPEN →',
+        logs: ['Connecting to Quantum node...', 'Reading live seed hash...', 'Signal locked ✅']
+      },
+      fr: {
+        locked: 'Accès Verrouillé', active: 'Terminal Actif',
+        accuracy: 'Précision', online: 'En ligne', modules: 'Modules',
+        unlockBtn: 'Entrer le Code d’Accès 🔑', selectGame: 'Choisis ton Jeu',
+        aviatorDesc: 'Prédiction du multiplicateur en direct',
+        minesDesc: 'Scanner 5×5 des étoiles sûres',
+        appleDesc: 'Trajectoire gagnante étape par étape',
+        chickenDesc: 'Nombre de pas sûrs et retrait',
+        penaltyDesc: 'Zone de tir optimale',
+        accessTitle: '🔑 Activation du Terminal',
+        accessDesc: 'Entre ton code d’activation personnel pour connecter Quantum AI.',
+        errCode: 'Code invalide. Réessaie.',
+        okCode: 'Connecté ! Déblocage en cours...',
+        connectBtn: 'Activer le Terminal', traps: 'Mines :', difficulty: 'Difficulté :',
+        getSignal: 'OBTENIR LE SIGNAL ⚡', reset: 'Reset', ready: 'Prêt pour le signal...',
+        open: 'OUVRIR →',
+        logs: ['Connexion au serveur Quantum...', 'Analyse du hash en cours...', 'Signal prêt ✅']
+      },
+      ar: {
+        locked: 'النظام مقفل', active: 'النظام متصل ونشط',
+        accuracy: 'الدقة', online: 'متصل', modules: 'الألعاب',
+        unlockBtn: 'إدخال رمز التفعيل 🔑', selectGame: 'اختر اللعبة',
+        aviatorDesc: 'توقع مضاعف السحب الفوري',
+        minesDesc: 'كشف النجوم الآمنة في الشبكة',
+        appleDesc: 'مسار التفاح السليم خطوة بخطوة',
+        chickenDesc: 'حساب الخطوات الآمنة والمضاعف',
+        penaltyDesc: 'تحديد زاوية التسديد الأفضل',
+        accessTitle: '🔑 تفعيل النظام',
+        accessDesc: 'أدخل رمز التفعيل الشخصي لربط Quantum AI بحسابك.',
+        errCode: 'رمز غير صحيح. حاول مرة أخرى.',
+        okCode: 'تم التفعيل بنجاح! جاري الفتح...',
+        connectBtn: 'تفعيل النظام', traps: 'الألغام:', difficulty: 'الصعوبة:',
+        getSignal: 'احصل على الإشارة ⚡', reset: 'إعادة', ready: 'في انتظار طلب الإشارة...',
+        open: 'فتح ←',
+        logs: ['جاري الاتصال بخادم Quantum...', 'تحليل التجزئة اللحظية...', 'تم استخراج الإشارة ✅']
+      },
+      es: {
+        locked: 'Acceso Bloqueado', active: 'Terminal Activo',
+        accuracy: 'Precisión', online: 'En línea', modules: 'Módulos',
+        unlockBtn: 'Ingresar Código de Acceso 🔑', selectGame: 'Selecciona el Juego',
+        aviatorDesc: 'Predicción de multiplicador en vivo',
+        minesDesc: 'Escáner 5×5 de casillas seguras',
+        appleDesc: 'Ruta segura paso a paso',
+        chickenDesc: 'Pasos seguros y objetivo de retiro',
+        penaltyDesc: 'Zona óptima de disparo',
+        accessTitle: '🔑 Activación del Terminal',
+        accessDesc: 'Ingresa tu código personal para conectar Quantum AI.',
+        errCode: 'Código inválido. Intenta de nuevo.',
+        okCode: '¡Conectado! Desbloqueando...',
+        connectBtn: 'Activar Terminal', traps: 'Minas:', difficulty: 'Dificultad:',
+        getSignal: 'OBTENER SEÑAL ⚡', reset: 'Reiniciar', ready: 'Listo para la señal...',
+        open: 'ABRIR →',
+        logs: ['Conectando al nodo Quantum...', 'Analizando hash en vivo...', 'Señal lista ✅']
+      },
+      ru: {
+        locked: 'Доступ закрыт', active: 'Терминал активен',
+        accuracy: 'Точность', online: 'Онлайн', modules: 'Игры',
+        unlockBtn: 'Ввести код доступа 🔑', selectGame: 'Выбери игру',
+        aviatorDesc: 'Прогноз коэффициента в реальном времени',
+        minesDesc: 'Сканер безопасных звёзд 5×5',
+        appleDesc: 'Безопасный путь шаг за шагом',
+        chickenDesc: 'Точное число шагов и множитель',
+        penaltyDesc: 'Оптимальная зона удара',
+        accessTitle: '🔑 Активация терминала',
+        accessDesc: 'Введи персональный код доступа для запуска Quantum AI.',
+        errCode: 'Неверный код. Попробуй ещё раз.',
+        okCode: 'Доступ открыт! Подключение...',
+        connectBtn: 'Активировать', traps: 'Мины:', difficulty: 'Сложность:',
+        getSignal: 'ПОЛУЧИТЬ СИГНАЛ ⚡', reset: 'Сброс', ready: 'Ожидание команды...',
+        open: 'ОТКРЫТЬ →',
+        logs: ['Подключение к узлу Quantum...', 'Анализ текущего хэша...', 'Сигнал получен ✅']
+      }
+    };
+
+    function applyLang() {
+      const tr = T[lang];
+      document.documentElement.lang = lang;
+      document.body.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (tr[k]) el.textContent = tr[k];
+      });
+      renderLockUI();
+    }
+
+    function renderLockUI() {
+      const tr = T[lang];
+      const chip = document.getElementById('state-chip');
+      const st = document.getElementById('state-text');
+      const ubtn = document.getElementById('unlock-btn');
+      if (unlocked) {
+        chip.className = 'state-chip active';
+        st.textContent = tr.active;
+        ubtn.style.display = 'none';
+        document.querySelectorAll('[data-game-cta]').forEach(el => el.textContent = tr.open);
+      } else {
+        chip.className = 'state-chip locked';
+        st.textContent = tr.locked;
+        ubtn.style.display = 'block';
+        document.querySelectorAll('[data-game-cta]').forEach(el => el.textContent = '🔒');
+      }
+    }
+
+    document.getElementById('lang-select').addEventListener('change', e => {
+      lang = e.target.value;
+      applyLang();
+    });
+
+    document.getElementById('unlock-btn').addEventListener('click', () => {
+      document.getElementById('access-modal').classList.add('show');
+      document.getElementById('code-input').focus();
+    });
+
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+    document.getElementById('access-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const val = document.getElementById('code-input').value.trim();
+      document.getElementById('err-msg').style.display = 'none';
+      document.getElementById('ok-msg').style.display = 'none';
+      if (val === ACCESS_CODE) {
+        document.getElementById('ok-msg').style.display = 'block';
+        unlocked = true;
+        localStorage.setItem('quantum_unlocked', '1');
+        setTimeout(() => { closeModal('access-modal'); renderLockUI(); }, 600);
+      } else {
+        document.getElementById('err-msg').style.display = 'block';
+      }
+    });
+
+    function buildMines() {
+      const g = document.getElementById('mines-grid');
+      g.innerHTML = '';
+      for (let i = 0; i < 25; i++) {
+        const d = document.createElement('div');
+        d.className = 'm-cell';
+        d.id = 'mc-' + i;
+        g.appendChild(d);
+      }
+    }
+
+    const coefs = ['1.23x','1.54x','1.93x','2.41x','4.02x','6.71x','11.18x','27.97x','69.93x','349.68x'];
+    function buildApple() {
+      const g = document.getElementById('apple-grid');
+      g.innerHTML = '';
+      for (let r = 0; r < 10; r++) {
+        const row = document.createElement('div');
+        row.className = 'a-row';
+        const c = document.createElement('div');
+        c.className = 'a-coef mono';
+        c.textContent = coefs[r];
+        row.appendChild(c);
+        for (let col = 0; col < 5; col++) {
+          const cell = document.createElement('div');
+          cell.className = 'a-cell';
+          cell.id = `ac-${r}-${col}`;
+          row.appendChild(cell);
+        }
+        g.appendChild(row);
+      }
+    }
+
+    function buildPenalty() {
+      const g = document.getElementById('pen-goal');
+      g.innerHTML = '';
+      for (let i = 0; i < 15; i++) {
+        const d = document.createElement('div');
+        d.className = 'p-cell';
+        d.id = 'pc-' + i;
+        g.appendChild(d);
+      }
+    }
+
+    function openGame(game) {
+      if (!unlocked) {
+        document.getElementById('access-modal').classList.add('show');
+        return;
+      }
+      curGame = game;
+      const titles = {
+        aviator: '✈️ Aviator',
+        mines: '💎 Mines',
+        apple: '🍎 Apple of Fortune',
+        chicken: '🔥 Chicken Road',
+        penalty: '⚽ Penalty Shoot-Out'
+      };
+      document.getElementById('gm-title').textContent = titles[game];
+      ['aviator','mines','apple','chicken','penalty'].forEach(k => {
+        document.getElementById('stage-' + k).style.display = k === game ? 'block' : 'none';
+      });
+      resetGame();
+      document.getElementById('game-modal').classList.add('show');
+    }
+
+    function resetGame() {
+      busy = false;
+      document.getElementById('sig-btn').disabled = false;
+      document.getElementById('console-txt').textContent = T[lang].ready;
+      if (curGame === 'aviator') { document.getElementById('av-val').textContent = '1.00x'; document.getElementById('av-sub').textContent = '—'; }
+      if (curGame === 'mines') buildMines();
+      if (curGame === 'apple') { appleRow = 0; buildApple(); }
+      if (curGame === 'chicken') { document.getElementById('ch-val').textContent = '--'; document.getElementById('ch-sub').textContent = '—'; }
+      if (curGame === 'penalty') buildPenalty();
+    }
+
+    function runSignal() {
+      if (busy) return;
+      busy = true;
+      const btn = document.getElementById('sig-btn');
+      const con = document.getElementById('console-txt');
+      btn.disabled = true;
+      const logs = T[lang].logs;
+      con.textContent = logs[0];
+      setTimeout(() => { con.textContent = logs[1]; }, 400);
+      setTimeout(() => {
+        con.textContent = logs[2];
+        emitSignal();
+        busy = false;
+        btn.disabled = false;
+      }, 950);
+    }
+
+    function emitSignal() {
+      if (curGame === 'aviator') {
+        const v = demoNext || (1.30 + Math.random() * 2.65).toFixed(2);
+        demoNext = null;
+        document.getElementById('av-val').textContent = v + 'x';
+        document.getElementById('av-sub').textContent = `CONFIDENCE ${Math.floor(93 + Math.random() * 5)}%`;
+      } else if (curGame === 'mines') {
+        buildMines();
+        const traps = parseInt(document.getElementById('mines-traps').value, 10);
+        const stars = traps === 1 ? 6 : traps === 3 ? 5 : traps === 5 ? 4 : 3;
+        const set = new Set();
+        while (set.size < stars) set.add(Math.floor(Math.random() * 25));
+        set.forEach(i => {
+          const el = document.getElementById('mc-' + i);
+          el.classList.add('hit');
+          el.textContent = '⭐';
+        });
+      } else if (curGame === 'apple') {
+        if (appleRow >= 10) { appleRow = 0; buildApple(); }
+        const col = Math.floor(Math.random() * 5);
+        const el = document.getElementById(`ac-${appleRow}-${col}`);
+        el.classList.add('hit');
+        el.textContent = '🍏';
+        appleRow++;
+      } else if (curGame === 'chicken') {
+        const diff = document.getElementById('ch-diff').value;
+        const map = {
+          easy: [[2,'1.09x'],[3,'1.14x'],[4,'1.20x'],[5,'1.26x']],
+          medium: [[2,'1.24x'],[3,'1.42x'],[4,'1.65x'],[5,'1.94x']],
+          hard: [[1,'1.23x'],[2,'1.55x'],[3,'1.98x'],[4,'2.56x']],
+          hardcore: [[1,'1.63x'],[2,'2.80x'],[3,'4.95x']]
+        };
+        const pick = map[diff][Math.floor(Math.random() * map[diff].length)];
+        const v = demoNext ? demoNext + 'x' : pick[1];
+        demoNext = null;
+        document.getElementById('ch-val').textContent = v;
+        document.getElementById('ch-sub').textContent = `${pick[0]} STEPS`;
+      } else if (curGame === 'penalty') {
+        buildPenalty();
+        const idx = Math.floor(Math.random() * 15);
+        const el = document.getElementById('pc-' + idx);
+        el.classList.add('hit');
+        el.textContent = '⚽';
+      }
+    }
+
+    // 5 taps on logo -> Demo override modal
+    let taps = 0, tt = null;
+    document.getElementById('secret-logo').addEventListener('click', () => {
+      taps++;
+      clearTimeout(tt);
+      tt = setTimeout(() => { taps = 0; }, 1200);
+      if (taps >= 5) { taps = 0; document.getElementById('demo-modal').classList.add('show'); }
+    });
+    function setDemoVal() {
+      const v = document.getElementById('demo-input').value.trim();
+      if (v) demoNext = v.replace(/x$/i, '');
+      closeModal('demo-modal');
+    }
+
+    setInterval(() => {
+      const o = document.getElementById('online-num');
+      const cur = parseInt(o.textContent, 10) || 524;
+      o.textContent = Math.max(460, Math.min(640, cur + Math.floor(Math.random() * 11 - 5)));
+      document.getElementById('ping-val').textContent = `PING ${Math.floor(14 + Math.random() * 11)}ms`;
+    }, 4000);
+
+    buildMines(); buildApple(); buildPenalty(); applyLang();
+  </script>
+</body>
+</html>
